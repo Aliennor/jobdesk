@@ -131,6 +131,7 @@ uv run python -m unittest discover -s tests -v
 
 ## Related work
 
+- [ARF Workflow Demo](https://github.com/Aliennor/arf-workflow-demo), an independent service intake demo with checkpoint recovery and human review.
 - [Inbox Intelligence](https://github.com/Aliennor/inbox-intelligence), an inbox storage review dashboard with fictional sample data.
 - [When Many-Shot Prompting Fails](https://arxiv.org/abs/2510.16809), a coauthored study of functional correctness across more than 90,000 LLM code translations.
 - [Operator runbooks](https://github.com/Aliennor/runbooks), a collection of public deployment and operations notes.
