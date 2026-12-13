@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+{% from "source_confirmation.html" import confirmation with context %}
+{% block title %}Sources · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head">
+    <div><h1>Sources</h1><p class="lede">{{ configured_count }} automatic sources · Europe-wide internships {{ 'enabled' if internship_region == 'europe' else 'off' }}</p></div>
+    <a class="button secondary" href="{{ url_for('preferences', _anchor='search') }}">Manage sources</a>
+  </header>
+  <div class="stack">
+    <section class="panel" id="linkedin" aria-labelledby="linkedin-heading">
+      <h2 id="linkedin-heading">Search LinkedIn Jobs</h2>
+      {% for group, searches in linkedin_searches.items() %}
+        <h3>{{ group }}</h3>
+        <div class="actions">
+          {% for label, search in searches %}
+            <a class="button secondary" href="{{ search }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <p class="muted small">These searches open on LinkedIn. You can turn on a <a href="https://www.linkedin.com/help/linkedin/answer/a508396" target="_blank" rel="noopener noreferrer">LinkedIn job alert</a> for each search and <a href="{{ url_for('import_job') }}">import employer postings</a> into Jobdesk.</p>
+    </section>
+    <section class="panel" id="company-careers" aria-labelledby="company-careers-heading">
+      <h2 id="company-careers-heading">Search company career sites</h2>
+      <div class="actions">
+        {% for label, url in career_portals.items() %}
+          <a class="button secondary" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <p class="muted small">Open these employer searches and import individual postings into Jobdesk.</p>
+    </section>
+    <section class="panel">
+      <h2>Source coverage</h2>
+      <p class="muted">Counts use active listings seen in the past {{ coverage_days }} days that match your current search. Each job counts once per source. Shared jobs also match on another enabled source. Tracker evidence means a saved draft or application activity.</p>
+      {% if coverage %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Source coverage table">
+          <table>
+            <thead>
+              <tr><th scope="col">Source</th><th scope="col">Matches</th><th scope="col">Unique</th><th scope="col">Shared</th><th scope="col">Tracker evidence</th><th scope="col">Latest scan result</th></tr>
+            </thead>
+            <tbody>
+              {% for source in coverage %}
+                <tr>
+                  <th scope="row">
+                    {% set board = source.id.rsplit(':', 1)[-1] %}
+                    {{ board_names.get(board|lower, {'tum-rss': 'TUM Job Portal', 'adzuna': 'Adzuna'}.get(source.id, source.id)) }}
+                    {% if not source.enabled %}<div class="source-note">Disabled</div>{% endif %}
+                  </th>
+                  <td>{{ source.matches }}</td><td>{{ source.unique }}</td><td>{{ source.shared }}</td><td>{{ source.tracked }}</td>
+                  <td>
+                    {% if source.latest %}
+                      <strong>{{ {'complete': 'Complete', 'limited': 'Limited coverage', 'failed': 'Failed'}[source.latest.scope] }}</strong>
+                      <div class="source-note">{{ source.latest.started_at|display_date }} · {{ source.latest.returned }} listings returned</div>
+                      {% if source.latest.detail %}<div class="source-note">{{ source.latest.detail }}</div>{% endif %}
+                    {% else %}
+                      <span class="muted">Awaiting first scan</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">Enable a source and run a scan to start measuring coverage.</p>
+      {% endif %}
+    </section>
+    {% if not config.JOBDESK_DEMO %}
+    <section class="panel" id="recommended-sources">
+      <h2>Recommended sources</h2>
+      {% if expanded_missing %}
+        <form method="post" action="{{ url_for('source_quality.enable_expanded') }}">
+          {{ csrf() }}
+          <button class="button secondary" type="submit">Enable {{ expanded_missing }} verified employer feeds</button>
+        </form>
+      {% endif %}
+      <ul class="history">
+        {% for source, (evidence, careers, feed) in recommendations.items() %}
+          <li>
+            <strong>{{ board_names[source.split(':')[1]] }}</strong>
+            <div>{{ evidence }}</div>
+            <div class="actions">
+              <a href="{{ careers }}" target="_blank" rel="noopener noreferrer">Official careers</a>
+              <a href="{{ feed }}" target="_blank" rel="noopener noreferrer">Public feed</a>
+              {% if source in boards %}
+                <span class="muted">Enabled</span>
+              {% else %}
+                <form method="post" action="{{ url_for('source_quality.enable') }}">
+                  {{ csrf() }}
+                  <button class="button secondary" name="source" value="{{ source }}" type="submit">Enable source</button>
+                </form>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="panel" id="posting-confirmation">
+      <div class="section-heading">
+        <h2>Posting confirmation</h2>
+        {% if pending %}
+          <form method="post" action="{{ url_for('source_quality.confirm_queue') }}">
+            {{ csrf() }}
+            <button class="button secondary" type="submit">Check next {{ [pending, batch]|min }} {{ 'link' if pending == 1 else 'links' }}</button>
+          </form>
+        {% endif %}
+      </div>
+      {% if queue %}
+        <p class="muted">{{ queue_count }} awaiting review · {{ pending }} {{ 'link' if pending == 1 else 'links' }} due for a check</p>
+        <ul class="history">
+          {% for job, posting in queue %}
+            <li>
+              <a href="{{ url_for('job_detail', job_id=job.id) }}">{{ job.title }}</a>
+              <span>{{ job.employer }}</span>
+              {% if posting %}{{ confirmation(job, posting) }}{% else %}<div class="source-note">Ready to check</div>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if queue_page > 1 or has_next %}
+          <nav class="filter-links" aria-label="Posting confirmation pages">
+            {% if queue_page > 1 %}<a href="{{ url_for('source_quality.index', page=queue_page - 1, _anchor='posting-confirmation') }}">Previous page</a>{% endif %}
+            {% if has_next %}<a href="{{ url_for('source_quality.index', page=queue_page + 1, _anchor='posting-confirmation') }}">Next page</a>{% endif %}
+          </nav>
+        {% endif %}
+      {% else %}
+        <p class="muted">Posting checks for saved drafts appear here when they are <a href="{{ url_for('tracker', stage='review') }}">awaiting review</a>.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+{% endblock %}

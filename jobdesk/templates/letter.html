@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cover letter · {{ job.employer }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='jobdesk.css') }}">
+  <script src="{{ url_for('static', filename='jobdesk.js') }}" defer></script>
+</head>
+<body class="letter-page">
+  <div class="letter-tools">
+    <a href="{{ url_for('job_detail', job_id=job.id) }}#letter">Back to draft</a>
+    <button class="button" type="button" data-print>Print or save PDF</button>
+  </div>
+  <main class="letter-sheet">{{ draft.body }}</main>
+</body>
+</html>

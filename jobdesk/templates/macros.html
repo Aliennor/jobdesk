@@ -1,0 +1,39 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro run_button(scan=none, from_activity=false) %}
+  {% set running = scan and scan.status == 'running' %}
+  <form method="post" action="{{ url_for('start_scan') }}">
+    {{ csrf() }}
+    {% if from_activity %}<input type="hidden" name="from" value="activity">{% endif %}
+    <button class="button" type="submit" {% if running %}disabled{% endif %}>{{ 'Scan running' if running else 'Resume scan' if scan and scan.resumable else 'Scan now' }}</button>
+  </form>
+{% endmacro %}
+{% macro scan_progress(scan, completed_sources) %}
+  {{ completed_sources }} of {{ scan.source_count }} source checks saved.
+  {%- if scan.planned_drafts %} {{ scan.completed_drafts }} of {{ scan.planned_drafts }} draft jobs processed. {{ scan.saved_drafts }} drafts saved.{% endif %}
+{% endmacro %}
+{% macro status_badge(status) %}
+  <span class="pill {{ 'positive' if status in ['applied', 'interview', 'offer', 'complete'] else 'negative' if status in ['rejected', 'withdrawn', 'failed', 'interrupted'] else 'caution' if status in ['limited', 'partial', 'running'] else '' }}">
+    {{ status_labels.get(status, status|capitalize) }}
+  </span>
+{% endmacro %}
+{% macro review_notes(notes, show_evidence=false) %}
+  {% if notes %}
+    <ul class="review-notes">
+      {% for note in (notes if show_evidence else notes|unique(attribute='label')) %}
+        <li>
+          <span class="pill{% if note.attention %} caution{% endif %}">{{ note.label }}</span>
+          {% if show_evidence %}
+            {% if note.evidence %}<blockquote>{{ note.evidence }}</blockquote>{% endif %}
+            {% if note.detail %}<p>{{ note.detail }}</p>{% endif %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}
+{% macro stage_options(status) %}
+  <option value="" disabled {% if status == 'new' %}selected{% endif %}>Choose a status</option>
+  {% for value, name in status_labels.items() if value != 'new' %}
+    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ name }}</option>
+  {% endfor %}
+{% endmacro %}

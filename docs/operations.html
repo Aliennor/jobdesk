@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local digest · Jobdesk</title>
+  <link rel="stylesheet" href="static/jobdesk.css">
+
+
+<link rel="stylesheet" href="static/showcase.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="inbox.html"><span class="brand-mark" aria-hidden="true">J</span>Jobdesk</a>
+      <nav aria-label="Workspace">
+        <a href="inbox.html" >
+          <span>Inbox</span><span class="rail-count" aria-label="2 new">2</span>
+        </a>
+        <a href="shortlist.html" ><span>Shortlist</span></a>
+        <a href="tracker.html" >
+          <span>Tracker</span><span class="rail-count" aria-label="3 tracked">3</span>
+        </a>
+
+        <a href="index.html" ><span>Activity</span></a>
+        <a href="operations.html" aria-current="page"><span>Local digest</span></a>
+        <a href="sources.html" ><span>Source coverage</span></a>
+        <a href="scans.html" ><span>Scan history</span></a>
+        <a aria-disabled="true" ><span>Preferences</span></a>
+      </nav>
+    </aside>
+    <main class="main" id="main">
+
+        <div class="alerts"><p class="alert">Read-only walkthrough · Fictional listings and applicant details · <a href="https://github.com/Aliennor/jobdesk">Source and local demo</a></p></div>
+
+
+
+
+
+  <header class="page-head">
+    <div>
+      <h1>Local digest</h1>
+      <p class="lede">New matches cover the past 7 days.</p>
+    </div>
+  </header>
+  <div class="stack">
+    <section class="panel" aria-labelledby="review-heading">
+      <div class="section-heading">
+        <h2 id="review-heading">Ready for review</h2>
+        <a href="inbox.html">Browse inbox</a>
+      </div>
+      <div class="stack">
+
+          <div>
+            <h3 class="section-heading">Working student</h3>
+            <ul class="job-list">
+
+                <li class="job-row">
+                  <div>
+                    <strong><a href="job-4.html#letter">Working Student, Test Automation</a></strong>
+                    <div class="job-meta"><strong>Sample Works</strong><span>Munich, Germany</span></div>
+                  </div>
+                  <div></div>
+                  <span class="pill">Draft ready</span>
+                </li>
+
+                <li class="job-row">
+                  <div>
+                    <strong><a href="job-1.html#letter">Working Student, AI Workflow Automation</a></strong>
+                    <div class="job-meta"><strong>Example Systems</strong><span>Munich, Germany</span></div>
+                  </div>
+                  <div></div>
+                  <span class="pill">Draft ready</span>
+                </li>
+
+            </ul>
+          </div>
+
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="follow-up-heading">
+      <div class="section-heading">
+        <h2 id="follow-up-heading">Follow-ups due</h2>
+        <a aria-disabled="true">Open tracker</a>
+      </div>
+
+        <p class="muted">No follow-ups due.</p>
+
+    </section>
+
+    <div class="job-layout">
+      <section class="panel" id="backups" aria-labelledby="backup-heading">
+        <h2 id="backup-heading">Workspace backups</h2>
+
+
+            <p>No verified backup yet.</p>
+
+
+          <p class="muted">Jobdesk checks for a backup daily and keeps the latest 7 verified snapshots in <code>/private/var/folders/wn/93n_lwrd14z9cj5yh90gt_8r0000gn/T/jobdesk-showcase-dkiixwa9/backups</code>.</p>
+          <div class="form-snapshot" inert>
+
+            <button class="button secondary" type="submit">Create backup</button>
+          </div>
+
+        <details class="section-details">
+          <summary>Restore into a separate folder</summary>
+          <ol>
+            <li>Create an empty private folder outside the live workspace.</li>
+            <li>Open a verified snapshot using <code>sqlite3 -readonly "/absolute/path/to/snapshot.sqlite3"</code>.</li>
+            <li>From the SQLite prompt, run <code>.backup '/absolute/path/to/new-folder/workspace.sqlite3'</code>.</li>
+            <li>Open the restored database from that folder and run <code>PRAGMA integrity_check;</code>. A healthy copy returns <code>ok</code>.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="panel" id="scan-recovery" aria-labelledby="recovery-heading">
+        <h2 id="recovery-heading">Scan recovery</h2>
+
+          <p>
+  <span class="pill positive">
+    Complete
+  </span>
+ <span>Started 13 Dec 2026, 19:31</span></p>
+          <p>Prepared 3 cover letters.</p>
+
+
+        <div class="actions">
+
+
+  <div class="form-snapshot" inert>
+
+
+    <button class="button" type="submit" >Scan now</button>
+  </div>
+
+
+          <a href="scans.html">Scan history</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+    </main>
+  </div>
+</body>
+</html>

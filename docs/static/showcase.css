@@ -1,0 +1,2 @@
+.rail nav a[aria-disabled=true], .form-snapshot button { display: none; }
+a[aria-disabled=true] { color: inherit; text-decoration: none; }

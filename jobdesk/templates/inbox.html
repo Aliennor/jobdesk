@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "macros.html" import review_notes, run_button, status_badge with context %}
+{% block title %}Inbox · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head" data-scan-id="{{ latest.id if latest else '' }}" data-scan-state="{{ latest.status if latest else '' }}">
+    <div>
+      <h1>Inbox</h1>
+      <p class="lede">Working-student roles and internships from your saved searches.</p>
+    </div>
+    <div class="actions">
+      <a class="button secondary" href="{{ url_for('import_job') }}">Import listing</a>
+      {{ run_button(latest) }}
+    </div>
+  </header>
+  <form class="search-bar" method="get">
+    <div class="search-field">
+      <label for="q">Search jobs</label>
+      <input type="search" id="q" name="q" value="{{ search }}" placeholder="Title, employer, or keyword" maxlength="200">
+    </div>
+    <div>
+      <label for="role">Role type</label>
+      <select id="role" name="role">
+        <option value="">All roles</option>
+        {% for value, name in role_labels.items() %}
+          <option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="button secondary" type="submit">Filter</button>
+    {% if search or role %}<a class="clear" href="{{ url_for('inbox') }}">Clear</a>{% endif %}
+  </form>
+  <div class="list-heading">
+    <h2>{{ jobs|length }} {{ 'listing' if jobs|length == 1 else 'listings' }}</h2>
+    {% if latest %}
+      <a href="{{ url_for('scans') }}">Scan {{ 'in progress' if latest.status == 'running' else 'interrupted' if latest.status == 'interrupted' else 'results' }}</a>
+    {% endif %}
+  </div>
+  {% if jobs %}
+    <ul class="job-list">
+      {% for job in jobs %}
+        <li class="job-row">
+          <div>
+            <h3><a href="{{ url_for('job_detail', job_id=job.id) }}">{{ job.title }}</a></h3>
+            <div class="job-meta"><strong>{{ job.employer }}</strong><span>{{ job.location or 'Location unspecified' }}</span></div>
+            {{ review_notes(job.review_notes) }}
+          </div>
+          <div>
+            {% if job.role %}<span class="role-tag">{{ role_labels[job.role] }}</span>{% endif %}
+            <ul class="reasons">
+              {% for reason in job.reasons if reason != role_labels.get(job.role) %}
+                <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% if job.status != 'new' %}{{ status_badge(job.status) }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <section class="empty">
+      {% if search or role %}
+        <h2>No listings match these filters.</h2>
+        <a href="{{ url_for('inbox') }}">Clear filters</a>
+      {% elif latest and latest.status == 'running' %}
+        <h2>Checking employer boards</h2>
+        <p><a href="{{ url_for('scans') }}">View scan progress</a> while the inbox updates.</p>
+      {% elif latest and latest.resumable %}
+        <h2>Scan interrupted</h2>
+        <p><a href="{{ url_for('scans') }}">View saved scan progress</a>.</p>
+      {% elif latest %}
+        <h2>No listings match your search preferences.</h2>
+        <p><a href="{{ url_for('preferences') }}#search">Edit locations and keywords</a> or <a href="{{ url_for('import_job') }}">import a listing</a>.</p>
+      {% else %}
+        <h2>Your inbox is ready.</h2>
+        <p>Scan the configured boards or import a listing you already have.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

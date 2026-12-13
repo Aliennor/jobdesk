@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, review_notes, status_badge with context %}
+{% block title %}Tracker · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head">
+    <div>
+      <h1>Tracker</h1>
+      <p class="lede">Saved roles, application progress, and follow-up dates.</p>
+    </div>
+    <div class="actions">
+      {% if selected == 'review' %}<a class="button secondary" href="{{ url_for('source_quality.index', _anchor='posting-confirmation') }}">Check posting links</a>{% endif %}
+      <a class="button secondary" href="{{ url_for('inbox') }}">Browse inbox</a>
+    </div>
+  </header>
+  <nav class="filter-links" aria-label="Filter tracker">
+    <a href="{{ url_for('tracker') }}" {% if not selected %}aria-current="page"{% endif %}>All</a>
+    <a href="{{ url_for('tracker', stage='review') }}" {% if selected == 'review' %}aria-current="page"{% endif %}>Awaiting review</a>
+    <a href="{{ url_for('tracker', stage='due') }}" {% if selected == 'due' %}aria-current="page"{% endif %}>Due <span class="due-badge">{{ counts.due }}</span></a>
+    {% for value, label in status_labels.items() %}
+      <a href="{{ url_for('tracker', stage=value) }}" {% if selected == value %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if jobs %}
+    <ul class="job-list">
+      {% for job in jobs %}
+        <li class="tracker-row">
+          <div>
+            <h3><a href="{{ url_for('job_detail', job_id=job.id) }}">{{ job.title }}</a></h3>
+            <div class="job-meta"><strong>{{ job.employer }}</strong>
+              {% if job.applied_on %}<span>Applied {{ job.applied_on|display_date }}</span>{% endif %}
+              {% if not job.available %}<span>Source inactive</span>{% endif %}
+            </div>
+            {{ review_notes(job.review_notes) }}
+            {% if job.has_draft %}<a class="small" href="{{ url_for('packets.review', job_id=job.id) }}">Application packet</a>{% endif %}
+          </div>
+          {{ status_badge(job.status) }}
+          {% if job.status in ['applied', 'interview', 'offer'] %}
+            <form class="tracker-followup" method="post" action="{{ url_for('status', job_id=job.id) }}">
+              {{ csrf() }}
+              <input type="hidden" name="revision" value="{{ job.revision }}">
+              <input type="hidden" name="status" value="{{ job.status }}">
+              <input type="hidden" name="from" value="tracker">
+              <div>
+                <label for="follow-up-{{ job.id }}">Follow up {% if is_due(job, today) %}<span class="due-badge">Due</span>{% endif %}</label>
+                <input id="follow-up-{{ job.id }}" type="date" name="follow_up" value="{{ job.follow_up or '' }}">
+              </div>
+              <button class="button secondary" type="submit">Save date</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <section class="empty">
+      {% if selected == 'review' %}
+        <h2>No drafts awaiting review.</h2>
+        <p>Prepare a cover letter from a listing to add it to this queue.</p>
+      {% else %}
+        <h2>{{ 'No follow-ups due.' if selected == 'due' else 'No applications in this view.' }}</h2>
+        <p>Open a listing from the inbox to save it or record an application.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

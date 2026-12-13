@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import run_button, scan_progress with context %}
+{% block title %}Activity · Jobdesk{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='activity.css') }}">
+  <script src="{{ url_for('static', filename='activity.js') }}" defer></script>
+{% endblock %}
+{% block main %}
+  <div class="activity" data-activity-url="{{ url_for('latest_activity') }}">
+    <header class="page-head">
+      <div>
+        <h1>Activity</h1>
+        <p class="lede">See what Jobdesk is working on and which drafts are ready for your review.</p>
+      </div>
+      <div class="actions">
+        <button class="button secondary" type="button" data-activity-pause hidden>Pause updates</button>
+        {{ run_button(snapshot.scan, from_activity=true) }}
+      </div>
+    </header>
+
+    <p class="activity-connection" role="status" data-activity-connection></p>
+    {% set scan = snapshot.scan %}
+    <p class="muted small" data-activity-progress aria-live="polite" {% if not scan or scan.source_count is none %}hidden{% endif %}>{% if scan and scan.source_count is not none %}{{ scan_progress(scan, scan.completed_sources)|trim }}{% endif %}</p>
+    <div class="activity-workspace" role="group" aria-label="Jobdesk pipeline">
+      {% for key, title in [('discovery', 'Discovery'), ('matching', 'Matching'), ('drafting', 'Drafting'), ('review', 'Review')] %}
+        {% set station = snapshot.stations[key] %}
+        <section class="activity-station" data-station="{{ key }}" data-mode="{{ station.mode }}">
+          <div class="activity-scene" aria-hidden="true">
+            <div class="pixel-art {{ key }}">
+              <span class="pixel-platform"></span>
+              <span class="pixel-body"></span>
+              <span class="pixel-detail"></span>
+              <span class="pixel-indicator"></span>
+            </div>
+          </div>
+          <div class="activity-station-copy">
+            <h2>{{ title }}</h2>
+            <div class="activity-reading" aria-live="polite" aria-atomic="true">
+              <p class="activity-metric"><span data-activity-value>{{ station.value }}</span> {{ station.label }}</p>
+              <p class="activity-status" data-activity-status>{{ station.status }}</p>
+            </div>
+            {% if key == 'review' %}
+              <a class="activity-review-link" href="{{ url_for('tracker', stage='review') }}">Open review queue</a>
+            {% endif %}
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

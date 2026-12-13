@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Jobdesk{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='jobdesk.css') }}">
+  <script src="{{ url_for('static', filename='jobdesk.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="{{ url_for('inbox') }}"><span class="brand-mark" aria-hidden="true">J</span>Jobdesk</a>
+      <nav aria-label="Workspace">
+        <a href="{{ url_for('inbox') }}" {% if request.endpoint in ['inbox', 'job_detail'] %}aria-current="page"{% endif %}>
+          <span>Inbox</span><span class="rail-count" aria-label="{{ counts.new }} new">{{ counts.new }}</span>
+        </a>
+        <a href="{{ url_for('shortlist.index') }}" {% if request.blueprint == 'shortlist' %}aria-current="page"{% endif %}><span>Shortlist</span></a>
+        <a href="{{ url_for('tracker') }}" {% if request.endpoint == 'tracker' %}aria-current="page"{% endif %}>
+          <span>Tracker</span><span class="rail-count" aria-label="{{ counts.tracking }} tracked">{{ counts.tracking }}</span>
+        </a>
+        {% if counts.due %}
+          <a class="rail-due" href="{{ url_for('tracker', stage='due') }}"><span>Follow-ups due</span><span class="due-badge">{{ counts.due }}</span></a>
+        {% endif %}
+        <a href="{{ url_for('activity') }}" {% if request.endpoint == 'activity' %}aria-current="page"{% endif %}><span>Activity</span></a>
+        <a href="{{ url_for('operations.index') }}" {% if request.blueprint == 'operations' %}aria-current="page"{% endif %}><span>Local digest</span></a>
+        <a href="{{ url_for('source_quality.index') }}" {% if request.blueprint == 'source_quality' %}aria-current="page"{% endif %}><span>Source coverage</span></a>
+        <a href="{{ url_for('scans') }}" {% if request.endpoint == 'scans' %}aria-current="page"{% endif %}><span>Scan history</span></a>
+        <a href="{{ url_for('preferences') }}" {% if request.endpoint == 'preferences' %}aria-current="page"{% endif %}><span>Preferences</span></a>
+      </nav>
+    </aside>
+    <main class="main" id="main">
+      {% if config.JOBDESK_DEMO %}
+        <div class="alerts"><p class="alert">Demo workspace · Fictional listings and applicant details</p></div>
+      {% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alerts" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="alert{% if category == 'error' %} error{% endif %}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

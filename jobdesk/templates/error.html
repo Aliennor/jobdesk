@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head"><div><h1>{{ title }}</h1><p class="lede">{{ detail }}</p></div></header>
+  <a class="button secondary" href="{{ url_for('preferences') }}#cv">Back to preferences</a>
+{% endblock %}

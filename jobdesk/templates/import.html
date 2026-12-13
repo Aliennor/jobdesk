@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+{% block title %}Import listing · Jobdesk{% endblock %}
+{% block main %}
+  <a class="back-link" href="{{ url_for('inbox') }}">‹ Back to inbox</a>
+  <header class="page-head">
+    <div><h1>Import listing</h1><p class="lede">Paste a job link and the listing text from a job site.</p></div>
+  </header>
+  <section class="panel narrow">
+    <form class="form-grid" method="post">
+      {{ csrf() }}
+      <div><label for="url">Job link</label><input required type="url" id="url" name="url" maxlength="2048" value="{{ fields.url or '' }}"></div>
+      <div><label for="title">Job title</label><input required id="title" name="title" maxlength="250" value="{{ fields.title or '' }}"></div>
+      <div class="form-columns">
+        <div><label for="employer">Employer</label><input required id="employer" name="employer" maxlength="200" value="{{ fields.employer or '' }}"></div>
+        <div><label for="location">Location</label><input required id="location" name="location" maxlength="200" value="{{ fields.location or '' }}"></div>
+      </div>
+      <div>
+        <label for="role">Role type <span class="muted">(optional)</span></label>
+        <select id="role" name="role">
+          <option value="">Detect from title</option>
+          {% for value, label in role_labels.items() %}
+            <option value="{{ value }}" {% if selected_role == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div><label for="description">Listing text</label><textarea required id="description" name="description" rows="10" maxlength="40000">{{ fields.description or '' }}</textarea></div>
+      <button class="button" type="submit">Import listing</button>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,123 @@
+.activity {
+  --field: #14243c;
+  --slate: #263a55;
+  --powder: #c2dbef;
+  --aqua: #79e5cd;
+  --amber: #f3cf83;
+}
+
+.activity [hidden] { display: none; }
+.activity-connection:not(:empty) {
+  margin-bottom: .8rem;
+  padding: .55rem .8rem;
+  border-left: 3px solid #87672d;
+  background: #fbf2db;
+  color: #4e3917;
+}
+
+.activity-workspace {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--slate);
+  border-radius: 6px;
+  background: #405672;
+  color: var(--powder);
+}
+
+.activity-station { --station-light: var(--powder); background: var(--field); }
+.activity-station[data-mode="active"] { --station-light: var(--aqua); }
+.activity-station[data-mode="review"] { --station-light: var(--amber); }
+.activity-scene {
+  display: grid;
+  place-items: end center;
+  min-height: 151px;
+  padding: 1rem 0 15px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 15px, #14243c 15px 16px) bottom / 100% 27px no-repeat,
+    linear-gradient(180deg, #405672 2px, var(--slate) 2px) bottom / 100% 27px no-repeat,
+    radial-gradient(ellipse at 50% 88%, var(--slate), transparent 68%);
+}
+
+.activity-station-copy { padding: 1rem clamp(.75rem, 2vw, 1.35rem) 1.25rem; }
+.activity-station h2 { color: #eff7fc; margin: 0 0 .6rem; }
+.activity-metric { font-size: .9rem; }
+.activity-metric span { color: var(--station-light); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.activity-status { margin-top: .2rem; color: #b2c9db; font-size: .88rem; }
+.activity-station[data-mode="active"] .activity-status { color: var(--aqua); }
+.activity-review-link { display: inline-block; margin-top: .65rem; color: var(--station-light); font-size: .9rem; font-weight: 700; }
+.activity-workspace :focus-visible { outline-color: var(--amber); }
+
+.pixel-art { position: relative; width: 100px; height: 88px; }
+.pixel-art span, .pixel-art span::before, .pixel-art span::after { position: absolute; display: block; }
+.pixel-platform {
+  inset: auto 0 0;
+  height: 16px;
+  background: linear-gradient(#7593ae 0 4px, #526c89 4px 8px, #1b2e48 8px 12px, #0f1d31 12px);
+  clip-path: polygon(8px 0, 92px 0, 92px 4px, 100% 4px, 100% 12px, 92px 12px, 92px 100%, 8px 100%, 8px 12px, 0 12px, 0 4px, 8px 4px);
+}
+.pixel-indicator { width: 5px; height: 5px; background: var(--station-light); }
+
+.discovery .pixel-body {
+  left: 20px;
+  top: 15px;
+  width: 60px;
+  height: 56px;
+  background: linear-gradient(108deg, var(--powder) 34%, #91afc8 34% 60%, #59748e 60%);
+  clip-path: polygon(0 0, 8px 0, 8px 8px, 16px 8px, 16px 16px, 24px 16px, 24px 24px, 36px 24px, 36px 32px, 60px 32px, 60px 40px, 52px 40px, 52px 48px, 44px 48px, 44px 44px, 40px 44px, 40px 52px, 52px 52px, 52px 100%, 20px 100%, 20px 52px, 28px 52px, 28px 44px, 16px 44px, 16px 36px, 8px 36px, 8px 24px, 0 24px);
+}
+.discovery .pixel-detail { left: 51px; top: 16px; width: 5px; height: 5px; background: #7593ae; box-shadow: -5px 5px #7593ae, -10px 10px #7593ae, -15px 15px #7593ae; }
+.discovery .pixel-indicator { left: 57px; top: 10px; box-shadow: 10px 0 #59748e, 10px -10px #59748e; }
+
+.matching .pixel-body {
+  inset: 18px 20px 16px;
+  background: linear-gradient(90deg, #59748e 0 8px, #9dbbd3 8px 46px, #59748e 46px), var(--slate);
+  clip-path: polygon(8px 0, 52px 0, 52px 6px, 100% 6px, 100% 100%, 0 100%, 0 6px, 8px 6px);
+}
+.matching .pixel-detail { left: 30px; top: 28px; width: 36px; height: 23px; background: #263a55; border: 3px solid #7593ae; }
+.matching .pixel-detail::before { content: ""; left: 3px; bottom: 3px; width: 5px; height: 7px; background: var(--powder); box-shadow: 9px -3px #9dbbd3, 18px -6px #7593ae; }
+.matching .pixel-detail::after { content: ""; left: 1px; top: 27px; width: 26px; height: 4px; background: #526c89; }
+.matching .pixel-indicator { left: 45px; top: 64px; box-shadow: 9px 0 #526c89; }
+
+.drafting .pixel-body {
+  inset: 43px 12px 16px;
+  background: linear-gradient(#9dbbd3 0 6px, #6888a2 6px 11px, var(--slate) 11px 19px, #6888a2 19px 25px, #526c89 25px);
+  clip-path: polygon(17px 0, 59px 0, 59px 5px, 66px 5px, 66px 13px, 76px 13px, 76px 100%, 0 100%, 0 13px, 10px 13px, 10px 5px, 17px 5px);
+}
+.drafting .pixel-detail {
+  left: 35px;
+  top: 16px;
+  width: 31px;
+  height: 28px;
+  background: linear-gradient(90deg, var(--powder) 0 28px, #91afc8 28px);
+  clip-path: polygon(0 0, 25px 0, 25px 6px, 100% 6px, 100% 100%, 0 100%);
+}
+.drafting .pixel-detail::before { content: ""; left: 5px; top: 8px; width: 14px; height: 2px; background: #6888a2; box-shadow: 0 5px #6888a2, 0 10px #6888a2; }
+.drafting .pixel-indicator { left: 30px; top: 56px; box-shadow: 10px 0 #9dbbd3, 20px 0 #9dbbd3, 30px 0 #9dbbd3, 40px 0 #9dbbd3; }
+
+.review .pixel-body {
+  inset: 34px 9px 16px;
+  background: linear-gradient(#7997b1 0 8px, #526c89 8px 30px, #6f8da7 30px);
+  clip-path: polygon(0 0, 8px 0, 8px 7px, 17px 7px, 17px 16px, 65px 16px, 65px 7px, 74px 7px, 74px 0, 100% 0, 100% 100%, 0 100%);
+}
+.review .pixel-detail { left: 31px; top: 21px; width: 37px; height: 29px; background: var(--station-light); box-shadow: 5px 5px #91afc8, -5px 8px #7593ae; }
+.review .pixel-detail::before { content: ""; left: 7px; top: 8px; width: 22px; height: 2px; background: #526c89; box-shadow: 0 5px #526c89, 0 10px #526c89; }
+.review .pixel-indicator { left: 42px; top: 58px; width: 16px; height: 4px; }
+
+.activity[data-live]:not([data-stale]) [data-mode="active"] .pixel-indicator { animation: station-signal 1.3s steps(2, end) infinite alternate; }
+@keyframes station-signal { to { opacity: .48; } }
+@media (prefers-reduced-motion: reduce) {
+  .activity[data-live]:not([data-stale]) [data-mode="active"] .pixel-indicator { animation: none; }
+}
+
+@media (max-width: 980px) {
+  .activity-workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .activity-workspace { grid-template-columns: minmax(0, 1fr); }
+  .activity-station { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
+  .activity-scene { place-items: center; min-height: 116px; padding: .4rem 0; background: var(--slate); }
+  .activity-station-copy { padding: .8rem .75rem 1rem; }
+}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import run_button, scan_progress, status_badge with context %}
+{% block title %}Scan history · Jobdesk{% endblock %}
+{% block main %}
+  {% set latest = runs[0] if runs else none %}
+  <header class="page-head" data-scan-id="{{ latest.id if latest else '' }}" data-scan-state="{{ latest.status if latest else '' }}" data-scan-sources="{{ latest.sources|length if latest else 0 }}" data-scan-plan="{{ latest.planned_drafts if latest and latest.planned_drafts is not none else '' }}" data-scan-drafts="{{ latest.completed_drafts if latest else 0 }}">
+    <div>
+      <h1>Scan history</h1>
+      <p class="lede">Automatic scans run every {{ settings.scan_hours }} {{ 'hour' if settings.scan_hours == 1 else 'hours' }} while Jobdesk is running.</p>
+    </div>
+    {{ run_button(latest) }}
+  </header>
+  {% for run in runs %}
+    <details class="panel scan" {% if loop.first %}open{% endif %}>
+      <summary>
+        <span><strong>{{ run.started_at|display_date }}</strong> <span class="muted small">{{ run.trigger|capitalize }} scan</span></span>
+        {{ status_badge(run.status) }}
+      </summary>
+      {% if run.detail %}<p>{{ run.detail }}</p>{% endif %}
+      {% if run.source_count is not none and (run.status == 'running' or run.resumable) %}
+        <p class="muted">{{ scan_progress(run, run.sources|length) }}</p>
+      {% endif %}
+      {% if run.sources %}
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Source</th><th scope="col">Outcome</th><th scope="col">Listings</th><th scope="col">Matches</th></tr></thead>
+            <tbody>
+              {% for source in run.sources %}
+                <tr>
+                  <th scope="row">{{ source.source }}</th>
+                  <td>{{ status_badge(source.scope) }} {% if source.detail %}<div class="source-note">{{ source.detail }}</div>{% endif %}</td>
+                  <td>{{ source.returned }}</td><td>{{ source.eligible }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% elif run.status == 'running' %}<p class="muted">Waiting for the first source to finish.</p>{% endif %}
+    </details>
+  {% else %}
+    <section class="empty"><h2>No scans yet.</h2><p>Run a scan to check your configured boards.</p></section>
+  {% endfor %}
+{% endblock %}

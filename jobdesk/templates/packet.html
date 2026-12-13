@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+{% block title %}Application packet · {{ job.title }} · Jobdesk{% endblock %}
+{% block main %}
+  {% macro packet_fields() %}
+    {{ csrf() }}
+    <input type="hidden" name="job_id" value="{{ job.id }}">
+    {% if draft %}<input type="hidden" name="view_version" value="{{ draft.id }}">{% endif %}
+  {% endmacro %}
+  <a class="back-link" href="{{ url_for('job_detail', job_id=job.id) }}">‹ Back to job</a>
+  <header class="page-head detail-head">
+    <div>
+      <h1>Application packet</h1>
+      <div class="job-meta"><strong>{{ job.title }}</strong><span>{{ job.employer }}</span></div>
+    </div>
+    {% if draft %}<a class="button secondary" href="#export">Export packet</a>{% endif %}
+  </header>
+  <div class="job-layout">
+    <div class="stack">
+      <section class="panel" aria-labelledby="materials-heading">
+        <div class="section-heading">
+          <h2 id="materials-heading">Saved materials</h2>
+          <a href="{{ url_for('job_detail', job_id=job.id) }}#letter">Open draft editor</a>
+        </div>
+        {% if cv %}
+          <p>CV <strong>{{ cv.filename }}</strong> · <a href="{{ url_for('preferences') }}#cv">Manage CV</a></p>
+        {% else %}
+          <p><span class="pill caution">CV missing</span> <a href="{{ url_for('preferences') }}#cv">Attach a PDF CV</a></p>
+        {% endif %}
+        {% if draft %}
+          <details class="section-details">
+            <summary>Preview saved draft {{ draft.id }}</summary>
+            <div class="listing-copy">{{ draft.body }}</div>
+          </details>
+          {% if drafts|length > 1 %}
+            <details class="section-details">
+              <summary>Draft history ({{ drafts|length }})</summary>
+              <ul class="history">
+                {% for version in drafts %}
+                  <li>
+                    <a href="{{ url_for('packets.review', job_id=job.id, version=version.id) }}" {% if version.id == draft.id %}aria-current="true"{% endif %}>Draft {{ version.id }} · {{ version.created_at|display_date }}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </details>
+          {% endif %}
+        {% else %}
+          <p><span class="pill caution">Draft missing</span> Save a letter or short message to enable export.</p>
+        {% endif %}
+      </section>
+      <section class="panel" id="form-evidence" aria-labelledby="form-evidence-heading">
+        <div class="section-heading">
+          <h2 id="form-evidence-heading">Employer form uploads</h2>
+          {% if form_target and not config.JOBDESK_DEMO %}
+            <form method="post" action="{{ url_for('packets.check_form', job_id=job.id) }}">
+              {{ packet_fields() }}
+              <button class="button secondary" type="submit">{{ 'Recheck form' if form_check else 'Check form' }}</button>
+            </form>
+          {% endif %}
+        </div>
+        {% if config.JOBDESK_DEMO %}
+          <p class="muted">This sample application uses document requirements from the fictional listing.</p>
+        {% elif form_check and form_check.fields %}
+          <ul class="fit-list">
+            {% for field in form_check.fields %}
+              <li>{{ field.label }} <span class="pill {{ 'caution' if field.status in ['required', 'unknown'] else '' }}">{{ {'required': 'Required', 'optional': 'Optional', 'unknown': 'Confirm on form'}[field.status] }}</span></li>
+            {% endfor %}
+          </ul>
+          {% if form_check.state == 'unavailable' %}
+            <p class="muted">The latest check could not load the form. These uploads are from the previous check.</p>
+          {% elif form_check.stale %}
+            <p class="muted">Recheck the form before applying to confirm these uploads.</p>
+          {% endif %}
+        {% elif form_check %}
+          <p class="muted">{{ 'The public form could not be loaded.' if form_check.state == 'unavailable' else 'The public page did not expose any readable upload fields for this role.' }} Confirm the uploads on the employer’s form.</p>
+        {% elif form_target %}
+          <p class="muted">Check the public form for upload labels and requirements.</p>
+        {% else %}
+          <p class="muted">Open the employer’s application page to confirm the uploads.</p>
+        {% endif %}
+        {% if form_check %}<p class="small muted">Checked {{ form_check.checked_at|display_date }}</p>{% endif %}
+        {% if not config.JOBDESK_DEMO and (form_target or job.apply_url or job.url) %}
+          <a href="{{ job.apply_url or form_target or job.url }}" target="_blank" rel="noopener noreferrer">Open employer page</a>
+        {% endif %}
+      </section>
+      <section class="panel" id="checklist" aria-labelledby="checklist-heading">
+        <h2 id="checklist-heading">Document checklist</h2>
+        {% if guidance.note %}
+          <p class="small">{{ guidance.note }} <a href="{{ guidance.source }}" target="_blank" rel="noopener noreferrer">View employer requirements</a></p>
+        {% endif %}
+        <form method="post" action="{{ url_for('packets.save_fields', job_id=job.id, section='checklist') }}" class="form-grid">
+          {{ packet_fields() }}
+          <input type="hidden" name="revision" value="{{ revisions.checklist }}">
+          {% for item in requirements %}
+            {% set attached = documents|selectattr('kind', 'equalto', item.kind)|list|length %}
+            <div>
+              <div class="section-heading">
+                <label for="requirement-{{ item.kind }}">{{ item.label }}</label>
+                {% if attached %}
+                  <span class="pill positive">{{ attached }} attached</span>
+                {% elif item.status == 'required' %}
+                  <span class="pill caution">Upload missing</span>
+                {% endif %}
+              </div>
+              <select id="requirement-{{ item.kind }}" name="{{ item.kind }}" {% if item.evidence %}aria-describedby="evidence-{{ item.kind }}"{% endif %}>
+                {% for value, label in statuses.items() %}
+                  <option value="{{ value }}" {% if value == item.status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if item.evidence %}<small id="evidence-{{ item.kind }}">{{ item.evidence_origin }} · {{ item.evidence }}</small>{% endif %}
+            </div>
+          {% endfor %}
+          <button class="button secondary" type="submit">Save checklist</button>
+        </form>
+      </section>
+      <section class="panel" id="documents" aria-labelledby="documents-heading">
+        <h2 id="documents-heading">Attached documents</h2>
+        {% if documents %}
+          <ul class="history">
+            {% for document in documents %}
+              <li>
+                <div class="actions">
+                  <a href="{{ url_for('packets.download_document', job_id=job.id, document_id=document.id) }}">{{ document.filename }}</a>
+                  <form method="post" action="{{ url_for('packets.remove_document', job_id=job.id, document_id=document.id) }}">
+                    {{ packet_fields() }}
+                    <button class="button secondary" type="submit" aria-label="Remove {{ document.filename }}">Remove</button>
+                  </form>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <form method="post" action="{{ url_for('packets.upload_document', job_id=job.id) }}" enctype="multipart/form-data" class="form-grid{% if documents %} section-details{% endif %}">
+          {{ packet_fields() }}
+          <div>
+            <label for="document-kind">Document type</label>
+            <select id="document-kind" name="kind" required>
+              <option value="" selected disabled>Choose a type</option>
+              {% for item in requirements %}<option value="{{ item.kind }}">{{ item.label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="document-file">PDF document</label>
+            <input id="document-file" type="file" name="document" accept="application/pdf,.pdf" aria-describedby="document-limit" required>
+            <small id="document-limit">Up to 10 MB per document.</small>
+          </div>
+          <button class="button secondary" type="submit">Attach PDF</button>
+        </form>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel" id="answers" aria-labelledby="answers-heading">
+        <div class="section-heading">
+          <h2 id="answers-heading">Screening answers</h2>
+          <a href="{{ url_for('preferences') }}#profile">Edit profile</a>
+        </div>
+        <p class="small muted">Confirm each answer you want available for export. Profile suggestions are copied only when you choose them.</p>
+        <form method="post" action="{{ url_for('packets.save_fields', job_id=job.id, section='answers') }}" class="form-grid">
+          {{ packet_fields() }}
+          <input type="hidden" name="revision" value="{{ revisions.answers }}">
+          {% for answer in answers %}
+            <div {% if not loop.first %}class="section-details"{% endif %}>
+              {% if answer.custom %}
+                <label for="question-{{ answer.field }}">Employer question</label>
+                <input id="question-{{ answer.field }}" name="question-{{ answer.field }}" type="text" value="{{ answer.label }}" maxlength="{{ max_answer_length }}">
+                <label class="checkbox">
+                  <input type="checkbox" name="required-{{ answer.field }}" value="1" {% if answer.required %}checked{% endif %}> Required by employer
+                </label>
+              {% endif %}
+              <label for="answer-{{ answer.field }}">{{ 'Answer' if answer.custom else answer.label }}</label>
+              <div class="actions">
+                {% if answer.required and not answer.custom %}<span class="pill">Required by employer</span>{% endif %}
+                {% if answer.pending %}<span class="pill caution">Decision pending</span>{% endif %}
+              </div>
+              <input id="answer-{{ answer.field }}" name="answer-{{ answer.field }}" type="text" value="{{ answer.value }}" maxlength="{{ max_answer_length }}" autocomplete="off">
+              {% if answer.suggestion %}
+                <input type="hidden" name="profile-value-{{ answer.field }}" value="{{ answer.suggestion }}">
+                <label class="checkbox">
+                  <input type="checkbox" name="profile-{{ answer.field }}" value="1"> Use profile value · {{ answer.suggestion }}
+                </label>
+              {% endif %}
+              <label class="checkbox">
+                <input type="checkbox" name="confirm-{{ answer.field }}" value="1" {% if answer.confirmed %}checked{% endif %}> Confirm for this job
+              </label>
+            </div>
+          {% endfor %}
+          <div class="section-details">
+            <label for="new-question">Add an employer question</label>
+            <input id="new-question" name="new_question" type="text" maxlength="{{ max_answer_length }}">
+            <label class="checkbox"><input type="checkbox" name="new_question_required" value="1"> Required by employer</label>
+            {% if answers|selectattr('custom')|list %}<small>Clear a question’s text and save to remove it.</small>{% endif %}
+          </div>
+          <button class="button secondary" type="submit">Save answers</button>
+        </form>
+      </section>
+      <section class="panel" id="export" aria-labelledby="export-heading">
+        <h2 id="export-heading">Export packet</h2>
+        {% if draft %}
+          <form method="post" action="{{ url_for('packets.export', job_id=job.id) }}" class="form-grid">
+            {{ packet_fields() }}
+            <input type="hidden" name="answers_revision" value="{{ revisions.answers }}">
+            <div class="form-columns">
+              <div>
+                <label for="export-version">Saved draft</label>
+                <select id="export-version" name="version" required>
+                  {% for version in drafts %}
+                    <option value="{{ version.id }}" {% if version.id == draft.id %}selected{% endif %}>Draft {{ version.id }} · {{ version.created_at|display_date }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label for="export-format">Draft format</label>
+                <select id="export-format" name="format" required>
+                  <option value="letter" {% if guidance.format != 'message' or form_requires_letter %}selected{% endif %}>Letter (PDF)</option>
+                  <option value="message" {% if guidance.format == 'message' and not form_requires_letter %}selected{% endif %}>Short message (TXT)</option>
+                </select>
+                {% if form_requires_letter %}<small>The employer’s form marks a cover letter upload as required.</small>{% endif %}
+              </div>
+            </div>
+            {% if documents %}
+              <fieldset>
+                <legend>Choose documents to include</legend>
+                {% for document in documents %}
+                  {% set item = requirements|selectattr('kind', 'equalto', document.kind)|first %}
+                  <label class="checkbox">
+                    <input type="checkbox" name="document_id" value="{{ document.id }}"> {{ item.label }} · {{ document.filename }}{% if item.status == 'required' %} (required){% endif %}
+                  </label>
+                {% endfor %}
+              </fieldset>
+            {% endif %}
+            {% set confirmed = answers|selectattr('confirmed')|list %}
+            {% if confirmed %}
+              <fieldset>
+                <legend>Choose screening answers to include</legend>
+                {% for answer in confirmed %}
+                  <label class="checkbox"><input type="checkbox" name="answer" value="{{ answer.field }}"> {{ answer.label }}{% if answer.required %} (required){% endif %}</label>
+                {% endfor %}
+              </fieldset>
+            {% endif %}
+            <small>The ZIP includes your selected draft{% if cv %} and CV{% endif %}. Any pending decisions appear in an applicant checklist.</small>
+            <div class="actions">
+              <button class="button" type="submit" name="download" value="zip">Download ZIP</button>
+              <button class="button secondary" type="submit" name="download" value="draft">Download draft file</button>
+            </div>
+          </form>
+        {% else %}
+          <p class="muted">Save a draft to download your packet.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

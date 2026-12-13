@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, run_button, scan_progress, status_badge with context %}
+{% block title %}Local digest · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head">
+    <div>
+      <h1>Local digest</h1>
+      <p class="lede">New matches cover the past {{ fresh_days }} days.</p>
+    </div>
+  </header>
+  <div class="stack">
+    <section class="panel" aria-labelledby="review-heading">
+      <div class="section-heading">
+        <h2 id="review-heading">Ready for review</h2>
+        <a href="{{ url_for('inbox') }}">Browse inbox</a>
+      </div>
+      <div class="stack">
+        {% for role, jobs in grouped.items() if jobs %}
+          <div>
+            <h3 class="section-heading">{{ role_labels.get(role, 'Other roles') }}</h3>
+            <ul class="job-list">
+              {% for job in jobs %}
+                <li class="job-row">
+                  <div>
+                    <strong><a href="{{ url_for('job_detail', job_id=job.id, _anchor='letter' if job.has_draft else none) }}">{{ job.title }}</a></strong>
+                    <div class="job-meta"><strong>{{ job.employer }}</strong><span>{{ job.location }}</span></div>
+                  </div>
+                  <div>{% if job.assessment %}<p class="small muted">Supported skills · {{ job.assessment.supported_skills|join(', ') }}</p>{% endif %}</div>
+                  <span class="pill">{% if job.has_draft %}Draft ready{% else %}Found {{ job.created_at[:10]|display_date }}{% endif %}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% else %}
+          <p class="muted">No fresh strong matches or drafts to review.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="follow-up-heading">
+      <div class="section-heading">
+        <h2 id="follow-up-heading">Follow-ups due</h2>
+        <a href="{{ url_for('tracker', stage='due') }}">Open tracker</a>
+      </div>
+      {% if due %}
+        <ul class="job-list">
+          {% for job in due %}
+            <li class="job-row">
+              <div>
+                <strong><a href="{{ url_for('job_detail', job_id=job.id, _anchor='track') }}">{{ job.title }}</a></strong>
+                <div class="job-meta"><strong>{{ job.employer }}</strong><span>{{ role_labels.get(job.role, 'Other roles') }}</span></div>
+              </div>
+              <div>{{ status_badge(job.status) }}</div>
+              <span class="pill caution">Due <time datetime="{{ job.follow_up }}">{{ job.follow_up|display_date }}</time></span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No follow-ups due.</p>
+      {% endif %}
+    </section>
+
+    <div class="job-layout">
+      <section class="panel" id="backups" aria-labelledby="backup-heading">
+        <h2 id="backup-heading">Workspace backups</h2>
+        {% if backup.unavailable %}
+          <p class="alert error">Workspace backups are unavailable. Check <code>{{ backup.directory }}</code>.</p>
+        {% else %}
+          {% if backup.latest %}
+            <p>Last verified backup <time datetime="{{ backup.verified_at }}">{{ backup.verified_at|display_date }}</time></p>
+            <p><code>{{ backup.latest.name }}</code></p>
+          {% else %}
+            <p>No verified backup yet.</p>
+          {% endif %}
+          {% if backup.failed_at %}
+            <p class="alert error">A backup attempt failed at <time datetime="{{ backup.failed_at }}">{{ backup.failed_at|display_date }}</time>.</p>
+          {% endif %}
+          <p class="muted">Jobdesk checks for a backup daily and keeps the latest {{ backup_retention }} verified snapshots in <code>{{ backup.directory }}</code>.</p>
+          <form method="post" action="{{ url_for('operations.backup') }}">
+            {{ csrf() }}
+            <button class="button secondary" type="submit">Create backup</button>
+          </form>
+        {% endif %}
+        <details class="section-details">
+          <summary>Restore into a separate folder</summary>
+          <ol>
+            <li>Create an empty private folder outside the live workspace.</li>
+            <li>Open a verified snapshot using <code>sqlite3 -readonly "/absolute/path/to/snapshot.sqlite3"</code>.</li>
+            <li>From the SQLite prompt, run <code>.backup '/absolute/path/to/new-folder/workspace.sqlite3'</code>.</li>
+            <li>Open the restored database from that folder and run <code>PRAGMA integrity_check;</code>. A healthy copy returns <code>ok</code>.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="panel" id="scan-recovery" aria-labelledby="recovery-heading">
+        <h2 id="recovery-heading">Scan recovery</h2>
+        {% if latest_scan %}
+          <p>{{ status_badge(latest_scan.status) }} <span>Started {{ latest_scan.started_at|display_date }}</span></p>
+          {% if latest_scan.detail %}<p>{{ latest_scan.detail }}</p>{% endif %}
+          {% if latest_scan.resumable %}
+            <p>{{ scan_progress(latest_scan, latest_scan.sources|length) }}</p>
+            <p>Set aside this checkpoint to start a fresh scan. Saved listings, drafts, and source results stay in the workspace.</p>
+          {% endif %}
+        {% else %}
+          <p>No scans yet.</p>
+        {% endif %}
+        <div class="actions">
+          {{ run_button(latest_scan) }}
+          {% if latest_scan and latest_scan.resumable %}
+            <form method="post" action="{{ url_for('operations.set_aside', scan_id=latest_scan.id) }}">
+              {{ csrf() }}
+              <button class="button secondary" type="submit">Set aside scan</button>
+            </form>
+          {% endif %}
+          <a href="{{ url_for('scans') }}">Scan history</a>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

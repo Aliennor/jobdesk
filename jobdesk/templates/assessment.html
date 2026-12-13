@@ -1,0 +1,37 @@
+{% from 'macros.html' import csrf with context %}
+{% macro evidence(assessment, detailed=false) %}
+  {% if assessment.requirements %}
+  <ul class="requirement-list">
+    {% for item in assessment.requirements[:(assessment.requirements|length if detailed else 4)] %}
+      <li>
+        <div class="section-heading"><strong>{{ item.label }}</strong>
+          <span class="pill {{ {'match':'positive', 'conflict':'negative', 'confirm':'caution'}.get(item.status, '') }}">{{ {'match':'Matches', 'conflict':'Conflict', 'confirm':'Confirm', 'optional':'Optional', 'information':'Listing detail'}[item.status] }}</span>
+        </div>
+        {% if item.quote %}<blockquote>{{ item.quote }}</blockquote>{% endif %}
+        {% if item.evidence %}<p class="muted small">{{ item.evidence }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+{% endmacro %}
+{% macro fit_form(job_id, feedback, decisions, from_shortlist=false) %}
+  <form class="form-grid" action="{{ url_for('shortlist.save_feedback', job_id=job_id) }}" method="post">
+    {{ csrf() }}
+    <input type="hidden" name="feedback_version" value="{{ feedback.id if feedback else 0 }}">
+    {% if from_shortlist %}<input type="hidden" name="from" value="shortlist">{% endif %}
+    <div class="form-columns">
+      <div>
+        <label for="fit-{{ job_id }}">Your fit decision</label>
+        <select name="decision" id="fit-{{ job_id }}">
+          <option value="">Undecided</option>
+          {% for key, label in decisions.items() %}<option value="{{ key }}" {% if feedback and feedback.decision == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="edit-{{ job_id }}">Minutes spent editing</label>
+        <input type="number" name="edit_minutes" id="edit-{{ job_id }}" min="0" max="180" value="{{ feedback.edit_minutes if feedback and feedback.edit_minutes is not none else '' }}" placeholder="Optional">
+      </div>
+    </div>
+    <button type="submit" class="button secondary">Save feedback</button>
+  </form>
+{% endmacro %}

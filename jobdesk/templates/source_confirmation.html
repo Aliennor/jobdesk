@@ -1,0 +1,16 @@
+{% from "macros.html" import csrf with context %}
+
+{% macro confirmation(job, posting, show_action=false) %}
+  {% if posting %}
+    <div class="source-note" {% if show_action %}id="posting-confirmation"{% endif %}>
+      <strong>{{ {'live': 'Posting reachable', 'closed': 'Posting closed or missing', 'unresolved': 'Posting unresolved', 'unverified': 'Posting unverified'}[posting.state] }}</strong>
+      <div>{{ posting.detail }}</div>
+      {% if posting.checked_at %}<small>Checked {{ posting.checked_at|display_date }}</small>{% endif %}
+    </div>
+  {% elif show_action %}
+    <form id="posting-confirmation" method="post" action="{{ url_for('source_quality.confirm_job', job_id=job.id) }}">
+      {{ csrf() }}
+      <button type="submit" class="button secondary">Check posting</button>
+    </form>
+  {% endif %}
+{% endmacro %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+{% block title %}Preferences · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head"><div><h1>Preferences</h1><p class="lede">Search criteria, verified profile facts, and your CV.</p></div></header>
+  <div class="preferences-layout">
+    <section class="panel" id="search">
+      <h2>Job search</h2>
+      <form class="form-grid" method="post" action="{{ url_for('save_search') }}">
+        {{ csrf() }}
+        <fieldset>
+          <legend>Role types</legend>
+          {% for value, name in role_labels.items() %}
+            <label class="checkbox"><input type="checkbox" name="roles" value="{{ value }}" {% if value in settings.roles %}checked{% endif %}> {{ name }}</label>
+          {% endfor %}
+        </fieldset>
+        <div class="form-columns">
+          <div>
+            <label for="locations">Working-student locations</label>
+            <textarea id="locations" name="locations" rows="6" aria-describedby="locations-hint">{{ settings.locations|join('\n') }}</textarea>
+            <small id="locations-hint">One city or suburb per line. Leave blank to allow all locations for working-student roles.</small>
+          </div>
+          <div>
+            <label for="keywords">Keywords</label>
+            <textarea id="keywords" name="keywords" rows="6" aria-describedby="keywords-hint">{{ settings['keywords']|join('\n') }}</textarea>
+            <small id="keywords-hint">One per line. Any keyword can match.</small>
+          </div>
+        </div>
+        <div>
+          <label for="internship-region">Internship search area</label>
+          <select name="internship_region" id="internship-region">
+            <option value="local" {% if settings.internship_region == 'local' %}selected{% endif %}>Use the same locations</option>
+            <option value="europe" {% if settings.internship_region == 'europe' %}selected{% endif %}>Europe, including the UK and Switzerland</option>
+          </select>
+          <small>Europe-wide remote roles can match when the posting names Europe or an eligible country.</small>
+        </div>
+        <div>
+          <label for="boards">Public feeds</label>
+          <textarea id="boards" name="boards" rows="9" aria-describedby="boards-hint" {% if config.JOBDESK_DEMO %}readonly{% endif %}>{{ settings.boards|join('\n') }}</textarea>
+          <small id="boards-hint">{% if config.JOBDESK_DEMO %}This demo uses two fictional feeds.{% else %}Enter one source per line. Use <code>tum-rss</code> for TUM Students &amp; Alumni or <code>provider:board-id</code> for employer boards.{% endif %} <a href="{{ url_for('source_quality.index') }}">See source coverage</a>.</small>
+        </div>
+        <div class="interval">
+          <label for="scan_hours">Scan interval (hours)</label>
+          <input type="number" min="1" max="168" required id="scan_hours" name="scan_hours" value="{{ settings.scan_hours }}">
+        </div>
+        <label class="checkbox"><input type="checkbox" name="auto_draft" value="1" {% if settings.auto_draft %}checked{% endif %}> Prepare drafts automatically for matching roles</label>
+        <button class="button" type="submit">Save search preferences</button>
+      </form>
+    </section>
+    <div class="stack">
+      <section class="panel" id="profile">
+        <h2>Applicant profile</h2>
+        <form class="form-grid" method="post" action="{{ url_for('save_profile') }}">
+          {{ csrf() }}
+          <div>
+            <label for="name">Name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="150" value="{{ profile.name }}">
+          </div>
+          <div>
+            <label for="german-cefr">German CEFR level <span class="muted">(optional)</span></label>
+            <select id="german-cefr" name="german_cefr" aria-describedby="german-cefr-hint">
+              <option value="">Unspecified</option>
+              {% for level in cefr_levels %}
+                <option value="{{ level }}" {% if level == profile.german_cefr %}selected{% endif %}>{{ level }}</option>
+              {% endfor %}
+            </select>
+            <small id="german-cefr-hint">Choose a level you confidently meet. Jobdesk compares it with explicit minimums in listings.</small>
+          </div>
+          <div>
+            <label for="facts">Verified facts</label>
+            <textarea id="facts" name="facts" rows="8" aria-describedby="facts-hint">{{ profile.facts|join('\n') }}</textarea>
+            <small id="facts-hint">Use one fact per line. Write verified skills, experience and education in the language you want to use in your letter.</small>
+          </div>
+          <fieldset>
+            <legend>Availability and application answers</legend>
+            <p class="muted small">Add details you can confirm. Jobdesk uses them to check requirements and suggest packet answers.</p>
+            <div class="form-columns">
+              {% set answers = profile.get('search_preferences', {}) %}
+              {% for key, field in search_profile_fields.items() %}
+                <div>
+                  <label for="profile-{{ key }}">{{ field[0] }}</label>
+                  {% if field[1] == 'authorization' %}
+                    <select name="{{ key }}" id="profile-{{ key }}">
+                      <option value="">Confirm per application</option>
+                      <option value="yes" {% if answers.get(key) == 'yes' %}selected{% endif %}>Yes</option>
+                      <option value="no" {% if answers.get(key) == 'no' %}selected{% endif %}>No</option>
+                    </select>
+                  {% else %}
+                    <input type="{{ field[1] }}" name="{{ key }}" id="profile-{{ key }}" maxlength="100" {% if field[1] == 'number' %}min="1" max="{{ 40 if key == 'weekly_hours' else 120 }}"{% endif %} value="{{ answers.get(key, '') }}">
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <button class="button" type="submit">Save profile</button>
+        </form>
+      </section>
+      <section class="panel" id="cv">
+        <h2>CV attachment</h2>
+        {% if cv %}<p class="attachment-name">{{ cv.filename }}</p>{% endif %}
+        <form class="form-grid" method="post" action="{{ url_for('save_cv') }}" enctype="multipart/form-data">
+          {{ csrf() }}
+          <div>
+            <label for="cv-file">{{ 'Replace CV' if cv else 'Choose a PDF CV' }}</label>
+            <input id="cv-file" type="file" name="cv" accept="application/pdf,.pdf" aria-describedby="cv-hint">
+            <small id="cv-hint">Up to 10 MB. The attached CV is included in each application ZIP.</small>
+          </div>
+          <div class="actions">
+            <button class="button" name="action" value="attach" type="submit">Attach CV</button>
+            {% if cv %}<button class="button secondary" name="action" value="remove" type="submit">Remove CV</button>{% endif %}
+          </div>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Optional connections</h2>
+        <dl class="connections">
+          <div><dt>Adzuna Germany</dt><dd>{{ 'Configured' if adzuna_enabled else 'Off' }}</dd></div>
+          <div><dt>Local Ollama</dt><dd>{{ 'Configured' if ollama_enabled else 'Off' }}</dd></div>
+        </dl>
+        <p class="muted small">Set these connections through environment variables before starting Jobdesk.</p>
+      </section>
+    </div>
+  </div>
+{% endblock %}

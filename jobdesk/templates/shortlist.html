@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from 'assessment.html' import evidence, fit_form with context %}
+{% from 'source_confirmation.html' import confirmation with context %}
+{% block title %}Shortlist · Jobdesk{% endblock %}
+{% block main %}
+  <header class="page-head"><div><h1>Shortlist</h1><p class="lede">Check the evidence, then choose which roles to take forward.</p></div>
+    <div class="actions"><a class="button secondary" href="{{ url_for('shortlist.index', skipped='0' if dismissed else '1') }}">{{ 'Active shortlist' if dismissed else 'Skipped roles' }}</a></div>
+  </header>
+  {% for label, jobs in groups.items() %}
+    <section class="stack shortlist-group">
+      <h2>{{ label }}</h2>
+      {% for job in jobs %}
+      <article class="panel">
+        <div class="section-heading">
+          <div><h3><a href="{{ url_for('job_detail', job_id=job.id) }}">{{ job.title }}</a></h3><p class="job-meta">{{ job.employer }} · {{ job.location }}</p></div>
+          {% if job.assessment.blocked %}<span class="pill negative">Requirement conflict</span>{% elif job.assessment.strong %}<span class="pill positive">Relevant verified skills</span>{% else %}<span class="pill caution">Fit to confirm</span>{% endif %}
+        </div>
+        {{ evidence(job.assessment) }}
+        {% if job.posting and job.posting.checked_at %}{{ confirmation(job, job.posting) }}{% endif %}
+        <div class="actions"><a class="button" href="{{ url_for('packets.review', job_id=job.id) }}">Application packet</a>{% if job.has_draft %}<a class="button secondary" href="{{ url_for('job_detail', job_id=job.id, _anchor='letter') }}">Review draft</a>{% endif %}</div>
+        <details class="section-details"><summary>Give fit feedback</summary>{{ fit_form(job.id, feedback.get(job.id), decisions, true) }}</details>
+      </article>
+      {% else %}<p class="muted">{{ 'No skipped roles in this search.' if dismissed else 'No roles in this group yet.' }}</p>{% endfor %}
+    </section>
+  {% endfor %}
+  <details class="panel">
+    <summary>Ranking feedback before the Skip filter</summary>
+    {% for role, group in metrics.groups.items() %}
+      <p>{{ group.title }} · {{ group.labeled }} of {{ group.ranked }} top roles labeled worth applying or skip{% if group.labeled %} · {{ group.worth_applying }} worth applying{% endif %}.</p>
+    {% endfor %}
+    {% if metrics.edit_samples %}<p>Median editing time {{ metrics.median_edit_minutes }} minutes across {{ metrics.edit_samples }} responses.</p>{% endif %}
+  </details>
+{% endblock %}

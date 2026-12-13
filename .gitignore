@@ -1,0 +1,12 @@
+.venv/
+.jobdesk/
+.env
+__pycache__/
+*.py[cod]
+.DS_Store
+output/
+_bmad-output/
+_bmad/
+.agents/
+.env.*
+!.env.example

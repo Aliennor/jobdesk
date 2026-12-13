@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, review_notes, status_badge, stage_options with context %}
+{% from 'assessment.html' import evidence, fit_form with context %}
+{% from 'source_confirmation.html' import confirmation with context %}
+{% block title %}{{ job.title }} · Jobdesk{% endblock %}
+{% block main %}
+  <a class="back-link" href="{{ url_for('inbox') }}">‹ Back to inbox</a>
+  <header class="page-head detail-head">
+    <div>
+      <h1>{{ job.title }}</h1>
+      <div class="job-meta"><strong>{{ job.employer }}</strong><span>{{ job.location or 'Location unspecified' }}</span></div>
+    </div>
+    <div class="actions">
+      {% if not job.available %}<span class="pill negative">Source inactive</span>{% endif %}
+      <a class="button secondary" href="{{ url_for('packets.review', job_id=job.id) }}">Application packet</a>
+      {% if not config.JOBDESK_DEMO %}
+      <a class="button" href="{{ job.apply_url or job.url }}" target="_blank" rel="noopener noreferrer">
+        {% if job.source == 'adzuna' %}Open on Adzuna
+        {% elif job.source == 'tum-rss' %}Open TUM listing
+        {% else %}Open employer portal{% endif %}
+      </a>
+      {% endif %}
+    </div>
+  </header>
+  <div class="job-layout">
+    <section class="panel">
+      <div class="section-heading">
+        <h2>Job listing</h2>
+        {% if role %}<span class="role-tag">{{ role_labels[role] }}</span>{% endif %}
+      </div>
+      {% if fit %}
+        <ul class="fit-list">{% for reason in fit.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+      {% endif %}
+      {{ review_notes(job.review_notes, show_evidence=true) }}
+      {% if not config.JOBDESK_DEMO %}{{ confirmation(job, posting, true) }}{% endif %}
+      <details class="section-details" {% if assessment.blocked %}open{% endif %}>
+        <summary>Requirement evidence</summary>
+        {{ evidence(assessment, true) }}
+        {{ fit_form(job.id, fit_feedback, fit_decisions) }}
+      </details>
+      {% if job.source == 'adzuna' %}
+        <p class="muted">Excerpt from <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Adzuna</a>. Open the listing for full requirements.</p>
+      {% endif %}
+      {% if job.description|trim %}<div class="listing-copy">{{ job.description }}</div>{% endif %}
+      <details class="section-details">
+        <summary>Listing sources</summary>
+        <ul class="history">
+          {% for source in job.sources %}
+            <li>
+              {% if config.JOBDESK_DEMO %}{{ source.source }}{% else %}
+                <a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.source }}</a>
+              {% endif %}
+              <span>{{ 'Active' if source.active else 'Inactive' }} · Last seen {{ source.last_seen|display_date }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    </section>
+    <div class="stack">
+      <section class="panel" id="letter">
+        <div class="section-heading">
+          <h2>Cover letter</h2>
+          {% if draft %}<span class="pill">{{ {'edited':'Edited', 'automatic':'Automatic', 'ollama':'Ollama', 'fallback':'Profile draft', 'deterministic':'Profile draft'}.get(draft.method, draft.method) }}</span>{% endif %}
+        </div>
+        {% if not profile.facts %}
+          <p class="muted">Add verified facts in <a href="{{ url_for('preferences') }}#profile">Preferences</a> to prepare a draft.</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('save_draft', job_id=job.id) }}" class="form-grid">
+          {{ csrf() }}
+          <input type="hidden" name="version" value="{{ draft.id if draft else 0 }}">
+          <div class="prepare-row">
+            <div>
+              <label for="language">Draft language</label>
+              <select id="language" name="language">
+                <option value="auto">Follow listing</option>
+                <option value="de">German</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <button class="button secondary" name="action" value="prepare" type="submit" {% if not profile.facts %}disabled{% endif %}>
+              {{ 'Prepare new draft' if draft else 'Prepare draft' }}
+            </button>
+          </div>
+          {% if unsaved_body is not none and draft %}
+            <div>
+              <label for="latest-body">Latest saved letter</label>
+              <textarea id="latest-body" rows="7" readonly>
+{{ draft.body }}</textarea>
+            </div>
+          {% endif %}
+          <div>
+            <label for="body">{{ 'Your unsaved edits' if unsaved_body is not none else 'Letter text' }}</label>
+            <textarea id="body" name="body" rows="16" maxlength="20000" placeholder="Prepare a draft or write your own letter.">
+{{ unsaved_body if unsaved_body is not none else draft.body if draft else '' }}</textarea>
+          </div>
+          <div class="actions">
+            <button class="button" name="action" value="save" type="submit">Save letter</button>
+            {% if draft %}
+              <a class="button secondary" href="{{ url_for('packet', job_id=job.id, version=draft.id) }}">Download ZIP</a>
+              <a class="button secondary" href="{{ url_for('letter', job_id=job.id, version=draft.id) }}" target="_blank" rel="noopener">Print or save PDF</a>
+            {% endif %}
+          </div>
+          {% if draft %}
+            <p class="muted small">The ZIP contains the saved letter as text{% if cv %} and {{ cv.filename }}{% endif %}.{% if not cv %} <a href="{{ url_for('preferences') }}#cv">Attach a PDF CV</a>.{% endif %}</p>
+          {% endif %}
+        </form>
+        {% if versions %}
+          {% if draft.evidence %}
+            <details class="section-details">
+              <summary>Profile facts used in this draft</summary>
+              <ul class="fit-list">{% for fact in draft.evidence %}<li>{{ fact }}</li>{% endfor %}</ul>
+            </details>
+          {% endif %}
+          <details class="section-details">
+            <summary>Draft history ({{ versions|length }})</summary>
+            <ul class="history">
+              {% for version in versions %}
+                <li>
+                  <a href="{{ url_for('letter', job_id=job.id, version=version.id) }}" target="_blank" rel="noopener">{{ version.created_at|display_date }}</a>
+                  <span>{{ {'edited':'Edited', 'automatic':'Automatic', 'ollama':'Ollama', 'fallback':'Profile draft after Ollama fallback', 'deterministic':'Profile draft'}.get(version.method, version.method) }}</span>
+                  {% if version.evidence %}
+                    <ul class="fit-list">{% for fact in version.evidence %}<li>{{ fact }}</li>{% endfor %}</ul>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+      </section>
+      <section class="panel" id="track">
+        <div class="section-heading"><h2>Application tracker</h2>{{ status_badge(job.status) }}</div>
+        <p class="muted small">Submit in the employer portal, then record the result here.</p>
+        <form method="post" action="{{ url_for('status', job_id=job.id) }}" class="form-grid">
+          {{ csrf() }}
+          <input type="hidden" name="revision" value="{{ job.revision }}">
+          <div class="form-columns">
+            <div>
+              <label for="status">Status</label>
+              <select required id="status" name="status">{{ stage_options(job.status) }}</select>
+            </div>
+            <div>
+              <label for="follow_up">Follow-up date</label>
+              <input id="follow_up" type="date" name="follow_up" value="{{ job.follow_up or '' }}" aria-describedby="follow-up-hint">
+            </div>
+          </div>
+          <small id="follow-up-hint">Recording a submission sets a seven-day follow-up when the date is blank. You can change or clear it later.</small>
+          <div>
+            <label for="note">Note <span class="muted">(optional)</span></label>
+            <textarea id="note" name="note" rows="2" maxlength="2000"></textarea>
+          </div>
+          <button class="button" type="submit">Update tracker</button>
+        </form>
+        {% if events %}
+          <h3 class="history-title">Activity</h3>
+          <ol class="history">
+            {% for event in events %}
+              <li>
+                <strong>{{ status_labels[event.status] }}</strong>
+                <span>{{ event.created_at|display_date }}{% if event.follow_up %} · Follow up {{ event.follow_up|display_date }}{% endif %}</span>
+                {% if event.note %}<div>{{ event.note }}</div>{% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}
